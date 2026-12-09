@@ -9,6 +9,10 @@ Jogo Pong clássico single-player com IA em 3 níveis, estilo neon/arcade, const
 ## 🎮 Jogar Online
 **[sathanoj.github.io/pingpong](https://sathanoj.github.io/pingpong/)** — roda no navegador, sem instalar nada.
 
+![Arena do PONG em jogo: raquetes neon, bola com trilha e placar 0–0](https://raw.githubusercontent.com/Sathanoj/Kamelon-Projects/main/pingpong/screenshot.webp)
+
+*Print do build publicado. Case study na [vitrine do Kamelon Projects](https://github.com/Sathanoj/Kamelon-Projects/tree/main/pingpong).*
+
 ## 🕹️ Controles
 | Ação | Teclas |
 |------|--------|
