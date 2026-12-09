@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: '/',
+  // relativo: funciona em subdiretório (GitHub Pages /projeto/) e em domínio próprio
+  base: './',
   build: {
     outDir: 'dist',
     sourcemap: false,
