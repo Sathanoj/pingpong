@@ -96,6 +96,11 @@ export class Paddle implements Renderable {
     ctx.restore();
   }
 
+  /** Define Y diretamente (clampado) — usado para tap teleport no mobile */
+  setY(y: number): void {
+    this.pos.y = clamp(y - this.h / 2, 0, ARENA.H - this.h);
+  }
+
   /** Reset para posição inicial */
   reset(): void {
     this.pos.y = (ARENA.H - this.h) / 2;

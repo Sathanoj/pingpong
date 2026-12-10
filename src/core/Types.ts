@@ -15,7 +15,7 @@ export interface Rect {
 }
 
 /** Telas/estados do jogo */
-export type Screen = 'MENU' | 'PLAYING' | 'GAME_OVER';
+export type Screen = 'MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
 
 /** Níveis de dificuldade da IA */
 export type Difficulty = 'EASY' | 'MEDIUM' | 'IMPOSSIBLE';
@@ -34,6 +34,7 @@ export interface GameState {
   score: { p1: number; p2: number };
   winner: Winner;
   muted: boolean;
+  isTouch: boolean;
 }
 
 /** Configuração de dificuldade (usada pelo AISystem) */

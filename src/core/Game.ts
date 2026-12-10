@@ -32,7 +32,8 @@ export const INITIAL_STATE: GameState = {
   ballSpeed: 'NORMAL',
   score: { p1: 0, p2: 0 },
   winner: null,
-  muted: false
+  muted: false,
+  isTouch: false
 };
 
 /** Classe principal do Model — gerencia estado e transições */
@@ -102,7 +103,9 @@ export class GameModel {
   get score() { return this.state.score; }
   get winner(): Winner { return this.state.winner; }
   get muted(): boolean { return this.state.muted; }
+  get isTouch(): boolean { return this.state.isTouch; }
   isPlaying(): boolean { return this.state.screen === 'PLAYING'; }
+  isPaused(): boolean { return this.state.screen === 'PAUSED'; }
   isMenu(): boolean { return this.state.screen === 'MENU'; }
   isGameOver(): boolean { return this.state.screen === 'GAME_OVER'; }
 }
@@ -152,8 +155,10 @@ export class GameView {
     // Partículas
     particles.render(ctx);
 
-    // HUD - Placar
-    this.renderHUD(model, balls.length);
+    // HUD - Placar (só no desktop; no mobile vai no top-bar HTML)
+    if (!model.isTouch) {
+      this.renderHUD(model, balls.length);
+    }
   }
 
   /** Renderiza HUD (placar) */
@@ -340,8 +345,12 @@ export class GameController {
     // Configura input callbacks para menu
     this.setupInputCallbacks();
 
-    // Inicializa áudio no primeiro gesto
+    // Inicializa áudio no primeiro gesto (redundante com main.ts, mas seguro)
     this.setupAudioInit();
+
+    // Sincroniza isTouch do InputSystem para o Model
+    this.model.state.isTouch = this.input.isTouch;
+    this.setupMobileUI();
   }
 
   /** Configura callbacks de input para navegação de menu */
@@ -365,6 +374,50 @@ export class GameController {
     window.addEventListener('click', initAudio, { once: true });
     window.addEventListener('keydown', initAudio, { once: true });
   }
+
+  /** Configura UI mobile: mostra/esconde controles, pausa, HUD topo */
+  private setupMobileUI(): void {
+    if (!this.input.isTouch) return;
+
+    const mobileControls = document.getElementById('mobile-menu-controls');
+    const touchHint = document.getElementById('touch-hint');
+    const pauseBtn = document.getElementById('pause-btn');
+    const resumeBtn = document.getElementById('resume-btn');
+    const menuBtn = document.getElementById('menu-btn');
+
+    // Mostra controles mobile no menu
+    const updateMobileMenuUI = (inMenu: boolean) => {
+      if (mobileControls) mobileControls.classList.toggle('hidden', !inMenu);
+      if (touchHint) touchHint.classList.toggle('hidden', inMenu);
+      if (pauseBtn) pauseBtn.hidden = inMenu;
+    };
+
+    // Botão pausa
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => this.togglePause());
+    }
+    // Overlay pausa
+    if (resumeBtn) {
+      resumeBtn.addEventListener('click', () => this.resumeGame());
+    }
+    if (menuBtn) {
+      menuBtn.addEventListener('click', () => this.pauseMenu());
+    }
+
+    // Atualiza UI inicial
+    updateMobileMenuUI(true);
+
+    // Guarda referência para updatePlaying
+    this.mobileUI = { updateMobileMenuUI, pauseBtn, mobileControls, touchHint };
+  }
+
+  // Referência aos elementos mobile para update
+  private mobileUI: {
+    updateMobileMenuUI: (inMenu: boolean) => void;
+    pauseBtn: HTMLElement | null;
+    mobileControls: HTMLElement | null;
+    touchHint: HTMLElement | null;
+  } | null = null;
 
   /** Inicia o loop principal */
   start(): void {
@@ -404,13 +457,28 @@ export class GameController {
     // Atualiza input
     this.input.update(dt, this.model.state);
 
+    // Sincroniza isTouch (pode mudar se media query disparar)
+    this.model.state.isTouch = this.input.isTouch;
+
+    // Configura UI mobile se isTouch mudou para true
+    if (this.input.isTouch && !this.mobileUI) {
+      this.setupMobileUI();
+    }
+
     // Lógica baseada na tela atual
     if (this.model.isMenu()) {
       this.updateMenu(dt);
+      this.mobileUI?.updateMobileMenuUI(true);
     } else if (this.model.isPlaying()) {
       this.updatePlaying(dt);
+      this.mobileUI?.updateMobileMenuUI(false);
+    } else if (this.model.isPaused()) {
+      // Pausado: só atualiza partículas (para não congelar visual)
+      this.particles.update(dt);
+      this.mobileUI?.updateMobileMenuUI(false);
     } else if (this.model.isGameOver()) {
       this.updateGameOver(dt);
+      this.mobileUI?.updateMobileMenuUI(false);
     }
   }
 
@@ -473,8 +541,25 @@ export class GameController {
 
   /** Update durante partida */
   private updatePlaying(dt: number): void {
-    // Jogador 1 (input)
-    this.paddle1.update(dt, this.input.playerDir);
+    // Jogador 1: touch (mobile) ou teclado (desktop)
+    if (this.input.isTouch && this.input.isTouchActive()) {
+      // Drag contínuo: segue o dedo com lerp
+      const zoneY = this.input.getTouchZoneY();
+      const zoneH = this.input.getTouchZoneHeight();
+      const targetY = (zoneY / zoneH) * ARENA.H;
+      this.paddle1.moveTowards(targetY, dt, GAMEPLAY.PADDLE_SPEED);
+    } else if (this.input.isTouch && this.input.isTouchTap()) {
+      // Tap: teleporta para Y do toque (clamp)
+      const tapY = this.input.consumeTouchTap();
+      if (tapY !== null) {
+        const zoneH = this.input.getTouchZoneHeight();
+        const targetY = (tapY / zoneH) * ARENA.H;
+        this.paddle1.setY(clamp(targetY, this.paddle1.h / 2, ARENA.H - this.paddle1.h / 2));
+      }
+    } else {
+      // Teclado (desktop)
+      this.paddle1.update(dt, this.input.playerDir);
+    }
 
     // IA (jogador 2) — mira a bola mais próxima do seu gol
     this.ai.update(this.paddle2, this.balls, dt);
@@ -571,6 +656,32 @@ export class GameController {
     this.spawnBall(scorer === 1 ? 1 : -1);
   }
 
+  /** Alterna pausa (mobile) */
+  private togglePause(): void {
+    if (!this.model.isPlaying()) return;
+    this.model.state.screen = 'PAUSED';
+    const overlay = document.getElementById('pause-overlay');
+    if (overlay) overlay.classList.add('visible');
+  }
+
+  /** Retoma jogo após pausa */
+  private resumeGame(): void {
+    if (this.model.state.screen !== 'PAUSED') return;
+    this.model.state.screen = 'PLAYING';
+    const overlay = document.getElementById('pause-overlay');
+    if (overlay) overlay.classList.remove('visible');
+  }
+
+  /** Volta ao menu a partir da pausa */
+  private pauseMenu(): void {
+    this.resumeGame();
+    this.model.returnToMenu();
+    this.ai.reset();
+    this.particles.clear();
+    this.menuSelection = 0;
+    this.mobileUI?.updateMobileMenuUI(true);
+  }
+
   /** Update Game Over */
   private updateGameOver(dt: number): void {
     // Partículas continuam
@@ -609,6 +720,25 @@ export class GameController {
   /** Renderização (View) */
   private render(): void {
     this.view.render(this.model, this.paddle1, this.paddle2, this.balls, this.particles, this.menuSelection, this.input.mouse);
+    this.syncTopBar();
+  }
+
+  /** Sincroniza top-bar HTML (mobile) com estado do jogo */
+  private syncTopBar(): void {
+    if (!this.model.isTouch) return;
+
+    const scoreP1 = document.getElementById('score-p1');
+    const scoreP2 = document.getElementById('score-p2');
+    const diffSpeedInfo = document.getElementById('diff-speed-info');
+
+    if (scoreP1) scoreP1.textContent = String(this.model.score.p1);
+    if (scoreP2) scoreP2.textContent = String(this.model.score.p2);
+
+    if (diffSpeedInfo) {
+      const diffLabel = this.model.difficulty === 'EASY' ? 'FÁCIL' : this.model.difficulty === 'IMPOSSIBLE' ? 'IMPOSSÍVEL' : 'MÉDIO';
+      const speedLabel = this.model.ballSpeed === 'SLOW' ? 'LENTA' : this.model.ballSpeed === 'FAST' ? 'RÁPIDA' : 'NORMAL';
+      diffSpeedInfo.textContent = `${diffLabel}  |  ${speedLabel}`;
+    }
   }
 
   // ===== Handlers de Menu (Keyboard Navigation) =====

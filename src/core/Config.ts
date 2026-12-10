@@ -73,3 +73,23 @@ export const AUDIO = {
 
 /** Chave da preferência de som no localStorage */
 export const MUTE_STORAGE_KEY = 'pong:muted' as const;
+
+/** Configurações mobile (Ciclo 3) */
+export const MOBILE = {
+  /** Altura mínima da zona de toque (px) */
+  TOUCH_ZONE_MIN_H: 120,
+  /** Altura máxima da zona de toque (% da viewport) */
+  TOUCH_ZONE_MAX_VH: 25,
+  /** Tempo máximo para considerar tap (ms) */
+  TAP_MAX_MS: 180,
+  /** Distância máxima de movimento para tap (px) */
+  TAP_MAX_DIST: 10,
+  /** Fator de lerp para suavizar drag (0-1) */
+  LERP_FACTOR: 0.15,
+  /** Tamanho mínimo botões mobile (px, WCAG 2.5.5) */
+  MENU_BTN_MIN_SIZE: 48,
+  /** Tamanho botão pausa (px) */
+  PAUSE_BTN_SIZE: 48,
+  /** Breakpoint desktop (px) — acima disto usa layout desktop */
+  BREAKPOINT_DESKTOP: 768
+} as const;
