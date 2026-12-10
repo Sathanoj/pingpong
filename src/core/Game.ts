@@ -9,7 +9,8 @@ import { Paddle } from '../entities/Paddle';
 import { Ball } from '../entities/Ball';
 import { Audio } from '../utils/Audio';
 import { drawArena, clearScreen, neonText, neonTextLeft } from '../utils/CanvasUtils';
-import { ARENA, NEON_COLORS, GAMEPLAY } from './Config';
+import { ARENA, NEON_COLORS, GAMEPLAY, MULTI_BALL } from './Config';
+import { clamp } from '../utils/MathUtils';
 
 /** Estado inicial do jogo */
 export const INITIAL_STATE: GameState = {
@@ -100,7 +101,7 @@ export class GameView {
   get context(): CanvasRenderingContext2D { return this.ctx; }
 
   /** Render completo baseado no estado */
-  render(model: GameModel, paddle1: Paddle, paddle2: Paddle, ball: Ball, particles: ParticleSystem, menuSelection: 0 | 1 = 0, mouse: { x: number; y: number; clicked: boolean } = { x: 0, y: 0, clicked: false }): void {
+  render(model: GameModel, paddle1: Paddle, paddle2: Paddle, balls: Ball[], particles: ParticleSystem, menuSelection: 0 | 1 = 0, mouse: { x: number; y: number; clicked: boolean } = { x: 0, y: 0, clicked: false }): void {
     const ctx = this.ctx;
 
     // Limpa tela
@@ -109,14 +110,14 @@ export class GameView {
     if (model.isMenu()) {
       this.renderMenu(model, menuSelection, mouse);
     } else if (model.isPlaying()) {
-      this.renderGame(model, paddle1, paddle2, ball, particles);
+      this.renderGame(model, paddle1, paddle2, balls, particles);
     } else if (model.isGameOver()) {
       this.renderGameOver(model, mouse);
     }
   }
 
   /** Renderiza tela de jogo */
-  private renderGame(model: GameModel, paddle1: Paddle, paddle2: Paddle, ball: Ball, particles: ParticleSystem): void {
+  private renderGame(model: GameModel, paddle1: Paddle, paddle2: Paddle, balls: Ball[], particles: ParticleSystem): void {
     const ctx = this.ctx;
 
     // Arena (fundo + linha central)
@@ -125,17 +126,19 @@ export class GameView {
     // Entidades
     paddle1.render(ctx);
     paddle2.render(ctx);
-    ball.render(ctx);
+    for (const ball of balls) {
+      ball.render(ctx);
+    }
 
     // Partículas
     particles.render(ctx);
 
     // HUD - Placar
-    this.renderHUD(model);
+    this.renderHUD(model, balls.length);
   }
 
   /** Renderiza HUD (placar) */
-  private renderHUD(model: GameModel): void {
+  private renderHUD(model: GameModel, ballsCount: number): void {
     const ctx = this.ctx;
     const { p1, p2 } = model.score;
 
@@ -145,6 +148,11 @@ export class GameView {
     // Labels pequenos
     neonTextLeft(ctx, 'PLAYER', 40, 30, '14px system-ui', NEON_COLORS.P1, 10);
     neonText(ctx, 'AI', ARENA.W - 40, 30, '14px system-ui', NEON_COLORS.P2, 10);
+
+    // Contador de bolas (só quando há multi-bola)
+    if (ballsCount > 1) {
+      neonText(ctx, `Bolas: ${ballsCount}/${MULTI_BALL.MAX}`, ARENA.W / 2, 92, '12px system-ui', '#aaaaaa', 6);
+    }
 
     // Indicador de velocidade da bola
     const speedLabel = model.ballSpeed === 'SLOW' ? 'LENTA' : model.ballSpeed === 'FAST' ? 'RÁPIDA' : 'NORMAL';
@@ -268,7 +276,7 @@ export class GameController {
   // Entidades
   private paddle1: Paddle;
   private paddle2: Paddle;
-  private ball: Ball;
+  private balls: Ball[] = [];
 
   // Systems
   private input: InputSystem;
@@ -283,6 +291,11 @@ export class GameController {
   private lastFrame: number = 0;
   private ballResetTimer: number = 0;
   private waitingForReset: boolean = false;
+  private lastScored: 1 | 2 | null = null;
+
+  // Multi-bola
+  private rallyHits: number = 0;
+  private spawnOffset: 1 | -1 = 1;
 
   // Menu state
   private menuSelection: 0 | 1 = 0; // 0 = dificuldade, 1 = velocidade
@@ -294,14 +307,16 @@ export class GameController {
     // Entidades
     this.paddle1 = new Paddle('left');
     this.paddle2 = new Paddle('right');
-    this.ball = new Ball();
 
     // Systems
     this.input = new InputSystem();
     this.audio = Audio.getInstance();
-    this.physics = new PhysicsSystem(this.model, this.audio);
+    this.physics = new PhysicsSystem(this.audio);
     this.ai = new AISystem();
     this.particles = new ParticleSystem();
+
+    // Bola inicial (direção aleatória)
+    this.spawnBall();
 
     // Configura input callbacks para menu
     this.setupInputCallbacks();
@@ -387,9 +402,11 @@ export class GameController {
       this.handleMenuMouseClick();
     }
 
-    // Atualiza dificuldade na IA e velocidade na bola
+    // Atualiza dificuldade na IA e velocidade das bolas
     this.ai.setDifficulty(this.model.difficulty);
-    this.ball.setSpeed(this.model.ballSpeed);
+    for (const ball of this.balls) {
+      ball.setSpeed(this.model.ballSpeed);
+    }
   }
 
   /** Handle mouse click no menu */
@@ -425,30 +442,48 @@ export class GameController {
     // Jogador 1 (input)
     this.paddle1.update(dt, this.input.playerDir);
 
-    // IA (jogador 2)
-    this.ai.update(this.paddle2, this.ball, dt);
+    // IA (jogador 2) — mira a bola mais próxima do seu gol
+    this.ai.update(this.paddle2, this.balls, dt);
 
     // Física (se não esperando reset)
-    let lastScored: 1 | 2 | null = null;
     if (!this.waitingForReset) {
-      const result = this.physics.update(this.ball, this.paddle1, this.paddle2, dt);
-      lastScored = result.scored;
+      const result = this.physics.update(this.balls, this.paddle1, this.paddle2, dt);
 
       // Partículas
       if (result.particles.length > 0) {
         this.particles.add(result.particles);
       }
 
-      // Ponto marcado
-      if (result.scored) {
-        this.waitingForReset = true;
-        this.ballResetTimer = GAMEPLAY.RESET_DELAY;
+      // Rebatidas alimentam o contador do multi-bola
+      if (result.paddleHits > 0) {
+        this.rallyHits += result.paddleHits;
+        this.trySpawnExtraBall();
+      }
+
+      // Gols: remove só as bolas que saíram e computa 1 ponto por bola
+      if (result.removedBalls.length > 0) {
+        this.balls = this.balls.filter((ball) => !result.removedBalls.includes(ball));
+
+        for (const scorer of result.goals) {
+          this.model.registerPoint(scorer);
+        }
+
+        // O contador zera sempre que uma bola sai
+        this.rallyHits = 0;
+
+        // Última bola saiu → novo saque após o delay (se a partida continua)
+        if (this.model.isPlaying() && this.balls.length === 0) {
+          this.lastScored = result.goals[result.goals.length - 1] ?? null;
+          this.waitingForReset = true;
+          this.ballResetTimer = GAMEPLAY.RESET_DELAY;
+        }
       }
     } else {
       // Timer de reset após gol
       this.ballResetTimer -= dt * (1000 / GAMEPLAY.TARGET_FPS);
-      if (this.ballResetTimer <= 0 && lastScored) {
-        this.physics.resetBall(this.ball, lastScored);
+      if (this.ballResetTimer <= 0 && this.lastScored) {
+        this.serveAfterGoal(this.lastScored);
+        this.lastScored = null;
         this.waitingForReset = false;
         this.ai.reset();
       }
@@ -456,6 +491,50 @@ export class GameController {
 
     // Partículas sempre atualizam
     this.particles.update(dt);
+  }
+
+  /** Cria uma bola já na velocidade configurada */
+  private createBall(direction?: 1 | -1): Ball {
+    const ball = new Ball();
+    ball.setSpeed(this.model.ballSpeed);
+    ball.reset(direction);
+    return ball;
+  }
+
+  /** Adiciona uma bola ao jogo (com desvio se nascer sobre outra) */
+  private spawnBall(direction?: 1 | -1): Ball {
+    const ball = this.createBall(direction);
+    const centerX = ARENA.W / 2;
+    const centerY = ARENA.H / 2;
+    const overlapping = this.balls.some(
+      (other) => Math.hypot(other.pos.x - centerX, other.pos.y - centerY) < ball.r * 2
+    );
+
+    if (overlapping) {
+      this.spawnOffset = this.spawnOffset === 1 ? -1 : 1;
+      ball.pos.y = clamp(centerY + this.spawnOffset * MULTI_BALL.SPAWN_OFFSET, ball.r, ARENA.H - ball.r);
+    }
+
+    this.balls.push(ball);
+    return ball;
+  }
+
+  /** Multi-bola: a cada N rebatidas entra uma bola extra (só no Impossível) */
+  private trySpawnExtraBall(): void {
+    if (this.rallyHits < MULTI_BALL.HITS_PER_BALL) return;
+
+    this.rallyHits = 0;
+    if (this.model.difficulty !== 'IMPOSSIBLE') return;
+    if (this.balls.length >= MULTI_BALL.MAX) return;
+
+    this.spawnBall();
+  }
+
+  /** Novo saque após gol — serve para quem sofreu o gol */
+  private serveAfterGoal(scorer: 1 | 2): void {
+    this.balls = [];
+    // scorer 1 = jogador marcou → bola vai para a direita (lado da IA)
+    this.spawnBall(scorer === 1 ? 1 : -1);
   }
 
   /** Update Game Over */
@@ -495,7 +574,7 @@ export class GameController {
 
   /** Renderização (View) */
   private render(): void {
-    this.view.render(this.model, this.paddle1, this.paddle2, this.ball, this.particles, this.menuSelection, this.input.mouse);
+    this.view.render(this.model, this.paddle1, this.paddle2, this.balls, this.particles, this.menuSelection, this.input.mouse);
   }
 
   // ===== Handlers de Menu (Keyboard Navigation) =====
@@ -575,17 +654,22 @@ export class GameController {
     this.model.startGame();
     this.paddle1.reset();
     this.paddle2.reset();
-    this.ball.reset();
     this.ai.reset();
     this.particles.clear();
     this.waitingForReset = false;
+    this.lastScored = null;
     this.ballResetTimer = 0;
+    this.rallyHits = 0;
     // Aplica configurações atuais
     this.ai.setDifficulty(this.model.difficulty);
-    this.ball.setSpeed(this.model.ballSpeed);
+    this.balls = [];
+    this.spawnBall();
   }
 
   /** Getters para debug/teste */
   get gameModel(): GameModel { return this.model; }
   get gameView(): GameView { return this.view; }
+  get ballsInPlay(): Ball[] { return this.balls; }
+  get ball(): Ball | undefined { return this.balls[0]; }
+  get hitCounter(): number { return this.rallyHits; }
 }

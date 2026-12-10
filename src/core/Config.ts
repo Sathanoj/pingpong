@@ -53,6 +53,16 @@ export const GAMEPLAY = {
   TARGET_FPS: 60
 } as const;
 
+/** Multi-bola (só na dificuldade IMPOSSIBLE) */
+export const MULTI_BALL = {
+  /** Máximo de bolas simultâneas */
+  MAX: 5,
+  /** Rebatidas em raquetes para entrar uma bola extra */
+  HITS_PER_BALL: 6,
+  /** Deslocamento vertical ao nascer sobre outra bola (px) */
+  SPAWN_OFFSET: 24
+} as const;
+
 /** Configurações de áudio (frequências em Hz) */
 export const AUDIO = {
   PADDLE_HIT: 440,   // Lá4 - rebate na raquete

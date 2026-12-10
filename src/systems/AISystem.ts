@@ -3,7 +3,7 @@ import type { Difficulty } from '../core/Types';
 import { Paddle } from '../entities/Paddle';
 import { Ball } from '../entities/Ball';
 import { DIFFICULTY, ARENA, GAMEPLAY } from '../core/Config';
-import { calculateInterceptY, randomRange } from '../utils/MathUtils';
+import { randomRange } from '../utils/MathUtils';
 
 interface DifficultyConfigExt {
   errorRate: number;
@@ -23,16 +23,15 @@ export class AISystem {
     this.difficulty = d;
   }
 
-  /** Atualiza IA a cada frame */
-  update(paddle: Paddle, ball: Ball, dt: number): void {
+  /** Atualiza IA a cada frame (N bolas: mira a mais próxima do gol da IA) */
+  update(paddle: Paddle, balls: Ball[], dt: number): void {
     const cfg = DIFFICULTY[this.difficulty] as DifficultyConfigExt;
     const aiSpeed = GAMEPLAY.PADDLE_SPEED * cfg.paddleSpeedMult;
 
     // Atualiza timer de reação
     this.reactionTimer -= dt;
     if (this.reactionTimer <= 0) {
-      // Recalcula alvo
-      this.calculateTarget(paddle, ball, cfg);
+      this.calculateTarget(paddle, balls, cfg);
       this.reactionTimer = cfg.reactionDelay;
     }
 
@@ -40,32 +39,32 @@ export class AISystem {
     paddle.moveTowards(this.targetY, dt, aiSpeed);
   }
 
-  /** Calcula novo alvo Y para a raquete */
-  private calculateTarget(paddle: Paddle, ball: Ball, cfg: typeof DIFFICULTY[keyof typeof DIFFICULTY]): void {
-    // Só reage se bola vindo em direção à IA (vel.x > 0)
-    if (ball.vel.x <= 0) {
-      // Bola indo para longe - volta ao centro lentamente
+  /** Calcula novo alvo Y: bola mais ameaçadora (sem prever trajetória) */
+  private calculateTarget(paddle: Paddle, balls: Ball[], cfg: typeof DIFFICULTY[keyof typeof DIFFICULTY]): void {
+    // Bola mais próxima do gol da IA (maior X) entre as que vêm na direção dela
+    let nearest: Ball | null = null;
+    for (const ball of balls) {
+      if (ball.vel.x <= 0) continue; // indo para longe do gol da IA
+      if (!nearest || ball.pos.x > nearest.pos.x) nearest = ball;
+    }
+
+    if (!nearest) {
+      // Nenhuma bola vindo na direção da IA — volta ao centro lentamente
       this.targetY = ARENA.H / 2;
+      this.hasError = false;
+      this.errorOffset = 0;
       return;
     }
 
-    // Calcula intercepção perfeita
-    const perfectY = calculateInterceptY(
-      ball.pos.x, ball.pos.y,
-      ball.vel.x, ball.vel.y,
-      paddle.pos.x + paddle.w, // X da face da raquete
-      0, ARENA.H
-    );
-
-    // Aplica erro baseado na dificuldade
+    // Reação ao Y atual da bola (a IA não "vê o futuro")
     this.hasError = Math.random() < cfg.errorRate;
     if (this.hasError) {
       // Erro: offset aleatório até metade da raquete
       this.errorOffset = randomRange(-paddle.h / 2, paddle.h / 2);
-      this.targetY = perfectY + this.errorOffset;
+      this.targetY = nearest.pos.y + this.errorOffset;
     } else {
       this.errorOffset = 0;
-      this.targetY = perfectY;
+      this.targetY = nearest.pos.y;
     }
 
     // Clamp para dentro da arena
