@@ -25,6 +25,10 @@ Jogo Pong clássico single-player com IA em 3 níveis, estilo neon/arcade, const
 ## ⚙️ Configurações do Menu
 - **Dificuldade da IA:** Fácil (erra ~50%) • Médio (erra ~25%) • Impossível (erra ~5%)
 - **Velocidade da Bola:** Lenta (5) • Normal (7) • Rápida (9)
+- **Som:** Ligado • Desligado — a escolha fica salva no navegador (`localStorage`)
+
+No **Impossível**, a cada 6 rebatidas entra uma bola extra no centro (até 5 simultâneas).
+Cada bola perdida vale 1 ponto e sai de jogo; as demais continuam.
 
 ## 🏗️ Desenvolvimento
 

@@ -20,10 +20,9 @@ src/
 │   ├── Ball.ts           # Bola: posição, velocidade, raio, trail/partículas
 │   └── Particle.ts       # Partícula de colisão: vida curta, fade out
 ├── systems/
-│   ├── InputSystem.ts    # Teclado W/S + Setas; estado de teclas pressionadas
+│   ├── InputSystem.ts    # Teclado W/S + Setas + mouse (posição e clique consumível)
 │   ├── PhysicsSystem.ts  # Movimento, colisão parede/raquete, gols (por bola), hits
 │   ├── AISystem.ts       # IA 3 níveis; com 2+ bolas mira a mais próxima do seu gol
-│   └── ParticleSystem.ts # Spawn/update/render de partículas neon
 │   └── ParticleSystem.ts # Spawn/update/render de partículas neon
 ├── ui/
 │   ├── Menu.ts           # Tela inicial: título, botões, seletores dificuldade/velocidade
@@ -165,6 +164,8 @@ As opções ficam em `y = 230 / 300 / 370`, a dica de controles em `y = 425` e o
 | Jogo | W / S, ↑ / ↓ | move a raquete do jogador |
 | Game Over | Enter / Space / clique | jogar novamente |
 | Game Over | Esc | volta ao menu |
+
+**Clique do mouse:** `InputSystem.wasClicked()` consome o clique (retorna `true` uma única vez e zera o flag) e `update()` descarta cliques pendentes enquanto `screen === 'PLAYING'` — assim um clique no jogo não aciona um botão do Menu/Game Over seguinte.
 
 ## Tratamento de Erros
 - **Canvas não suportado:** `fallback` → alerta + `document.body.innerHTML = 'Seu navegador não suporta Canvas 2D'`

@@ -54,3 +54,4 @@
 - **ADR-006:** Multi-bola só no Impossível (até 5) — dá identidade ao nível mais difícil sem mudar Fácil/Médio, que continuam clássicos
 - **ADR-007:** IA reativa (mira a bola mais próxima do gol, sem prever trajetória) — evita comportamento "vidente" e mantém o erro por nível perceptível
 - **ADR-008:** Preferência de som em `localStorage` — única persistência do jogo; não guarda placar nem partida
+- **ADR-009:** Clique do mouse consumido por `wasClicked()` e descartado durante `PLAYING` — um clique aciona no máximo um alvo, e cliques do jogo não "apertam" botões da tela seguinte

@@ -83,7 +83,7 @@
 - **Dados do Cliente (se houver):** Nenhum
 
 ### Etapa 10: Ligar/desligar o som no menu
-- **Status:** `[~] Entrega pronta`
+- **Status:** `[x] Concluída`
 - **Objetivo:** Opção `SOM: LIGADO/DESLIGADO` no menu (terceira linha), `Audio.setMuted/isMuted` silenciando todos os beeps e preferência em `localStorage['pong:muted']`
 - **Resultado Visível:** No menu, ↓ chega a `SOM: LIGADO`; ←/→ alterna para `DESLIGADO`; jogar com som desligado não emite nenhum beep; recarregar a página mantém `DESLIGADO` e o silêncio; voltar para `LIGADO` restaura os beeps
 - **Arquivos:** `src/utils/Audio.ts`, `src/core/Game.ts`, `src/core/Types.ts`, `src/core/Config.ts`, `src/systems/InputSystem.ts` (correção autorizada do clique)
