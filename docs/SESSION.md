@@ -1,10 +1,10 @@
 # Sessão Kamelon
 
 - **Estado Atual:** EXECUTION
-- **Cenário:** Projeto em andamento — Ciclo 2 (correção de pontuação, multi-bola, mute)
-- **Etapa Ativa:** — (ciclo 2 concluído)
-- **Próximo Passo:** Ciclo 2 fechado (correção de pontuação, multi-bola e mute). Próximo ciclo começa pela Análise (`/brd` ou `/plan`)
-- **Última Ação:** Etapa 10 `[x] Concluída` — validação humana confirmada em 10/12/2026; ciclo 2 completo
-- **Prova da Etapa:** `typecheck` 0 erros; `build` ok (22.86 kB); CDP: ↓↓ + → desliga (storage `'1'`, `isMuted`), `playBeep` com 0 osciladores; religar → 1; F5 mantém; clique alterna; menu/Game Over respondem ao mouse
-- **Validação Humana:** Etapas 8, 9 e 10 validadas
+- **Cenário:** Ciclo 3 — Mobile One-Handed Touch
+- **Etapa Ativa:** 12 (InputSystem Unificado — Teclado + Touch)
+- **Próximo Passo:** Implementar InputSystem touch unificado (drag/tap na zona inferior, menu mobile botões+swipe, audio unlock)
+- **Última Ação:** Etapa 11 `[x] Concluída` — layout 3 faixas, CSS Grid, touch zone, pause overlay, HUD top-bar, desktop intacto
+- **Prova da Etapa:** `typecheck` 0 erros; `build` ok (29.96 kB / 9.44 kB gzip); mobile: 3 faixas visíveis, touch zone drag/tap, pause overlay, HUD top-bar; desktop: layout original; CDP suite passa
+- **Validação Humana:** Ciclo 2 completo; Ciclo 3 Etapa 11 validada; Etapa 12 em andamento
 - **Motivo de Reprovação:** <!-- se reprovada: o que o usuário esperava e não aconteceu -->

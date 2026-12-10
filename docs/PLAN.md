@@ -108,3 +108,41 @@
 | RF10 Pontuação de 1 ponto por gol | 8 |
 | RF11 Multi-bola no Impossível | 9 |
 | RF12 Ligar/desligar o som | 10 |
+| RF13 Touch zona move raquete (one-hand) | 12, 13 |
+| RF14 Faixa topo info PLAYER/IA | 11, 13 |
+| RF15 Botão pausa | 11, 13 |
+| RF16 Menu mobile botões+swipe | 11, 12 |
+| RF17 Prevenção zoom/scroll | 11 (CSS) |
+| RF18 Audio unlock no toque | 12 |
+| RF19 Layout responsivo 3 faixas | 11 |
+| RF20 Orientacao (vertical mantida) | 11 |
+| RF21 Deteccao isTouch | 12 |
+---
+
+## Ciclo 3 — Mobile One-Handed (Touch)
+
+> Ver `docs/PLAN_C3.md` para detalhes completos. Resumo das etapas:
+
+### Etapa 11: Layout 3 Faixas + CSS Responsivo
+- **Status:** `[x] Concluída`
+- **Objetivo:** `index.html` com `<header#top-bar>`, `<main#game-area><canvas></main>`, `<footer#touch-zone>`; CSS Grid `auto 1fr auto`; `transform: scale()` no canvas; breakpoints 768px; `safe-area-inset-*`; tokens de cor novos.
+- **Arquivos:** `index.html`, `src/utils/CanvasUtils.ts`, `src/core/Config.ts` (`MOBILE` constants).
+- **Critério de Aceite:** Mobile vê 3 faixas; Desktop (≥768px) layout atual; redimensiona sem overflow; `typecheck`/`build` ok.
+
+### Etapa 12: InputSystem Unificado (Teclado + Touch)
+- **Status:** `[ ] Pendente`
+- **Objetivo:** `isTouch` (`pointer: coarse`); faixa inferior: `touchstart/move/end` → `touchActive`, `touchZoneY`, `tapZoneY`; menu mobile botões + swipe; `AudioContext` unlock no 1º toque.
+- **Arquivos:** `src/systems/InputSystem.ts`, `src/main.ts`.
+- **Critério de Aceite:** Arrasta na faixa → log suave; tap → teleport; menu botões/swipe funcionam; desktop intacto; som desbloqueia; `typecheck`/`build` ok.
+
+### Etapa 13: Controller Usa Touch + Pausa + HUD Topo
+- **Status:** `[ ] Pendente`
+- **Objetivo:** `updatePlaying()` lê touch → `moveTowards` (lerp) + `setY` (tap); ⏸ abre overlay modal; `GameState.isTouch`; HUD no topo (mobile) vs canvas (desktop).
+- **Arquivos:** `src/core/Game.ts`, `src/core/Types.ts`, `index.html` (`#pause-overlay`).
+- **Critério de Aceite:** Joga one-handed completo; pausa/retoma/menu funcionam; HUD no topo mobile; desktop zero regressão; CDP suite passa.
+
+### Etapa 14: Polimento, Acessibilidade e Testes Finais
+- **Status:** `[ ] Pendente`
+- **Objetivo:** `prefers-reduced-motion`; `aria`/`focus`/`touch-action`; testes iOS/Android reais; `lint`; README mobile; build ≤24 kB gzip.
+- **Arquivos:** `src/utils/CanvasUtils.ts`, `index.html`, `src/core/Game.ts`, `README.md`.
+- **Critério de Aceite:** Reduced motion funciona; foco visível; leitor anuncia botões; build final ≤24 kB gzip; README atualizado; suite completa passa.
