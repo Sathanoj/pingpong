@@ -143,7 +143,7 @@ loop(timestamp) {
 | 1 | VELOCIDADE DA BOLA | Lenta / Normal / Rápida |
 | 2 | SOM | LIGADO / DESLIGADO |
 
-As opções sobem para `y = 240 / 310 / 380`, o botão INICIAR para `y = 450` e a dica de controles para `y = 425`. As áreas clicáveis acompanham essas coordenadas.
+As opções ficam em `y = 230 / 300 / 370`, a dica de controles em `y = 425` e o botão INICIAR em `y = 445` (h 50). As áreas clicáveis acompanham essas coordenadas.
 
 ### Tokens de cor (contraste WCAG sobre `#0a0a12`)
 | Token | Cor | Contraste | Uso |

@@ -74,7 +74,7 @@
 - **Dados do Cliente (se houver):** Nenhum
 
 ### Etapa 9: Multi-bola no Impossível (até 5)
-- **Status:** `[~] Entrega pronta`
+- **Status:** `[x] Concluída`
 - **Objetivo:** Trocar a bola única por `balls: Ball[]`; contar rebatidas (6 → +1 bola, máx. 5, só no Impossível); remover apenas a bola que sofreu o gol; HUD `Bolas: N/5`; IA mirando a bola mais próxima do seu gol
 - **Resultado Visível:** No Impossível, após 6 rebatidas surge uma segunda bola no centro e o HUD mostra `Bolas: 2/5`; cada bola que passa vale 1 ponto e desaparece; quando a última sai, o saque é refeito; o número de bolas nunca passa de 5
 - **Arquivos:** `src/core/Game.ts`, `src/core/Config.ts`, `src/core/Types.ts`, `src/systems/PhysicsSystem.ts`, `src/systems/AISystem.ts`, `src/entities/Ball.ts`
@@ -83,12 +83,12 @@
 - **Dados do Cliente (se houver):** Nenhum
 
 ### Etapa 10: Ligar/desligar o som no menu
-- **Status:** `[ ] Pendente`
+- **Status:** `[~] Entrega pronta`
 - **Objetivo:** Opção `SOM: LIGADO/DESLIGADO` no menu (terceira linha), `Audio.setMuted/isMuted` silenciando todos os beeps e preferência em `localStorage['pong:muted']`
 - **Resultado Visível:** No menu, ↓ chega a `SOM: LIGADO`; ←/→ alterna para `DESLIGADO`; jogar com som desligado não emite nenhum beep; recarregar a página mantém `DESLIGADO` e o silêncio; voltar para `LIGADO` restaura os beeps
-- **Arquivos:** `src/utils/Audio.ts`, `src/core/Game.ts`, `src/core/Types.ts`, `src/core/Config.ts`
+- **Arquivos:** `src/utils/Audio.ts`, `src/core/Game.ts`, `src/core/Types.ts`, `src/core/Config.ts`, `src/systems/InputSystem.ts` (correção autorizada do clique)
 - **Critério de Aceite (observável):** Abra o menu, pressione ↓ duas vezes até SOM, pressione ←/→ e veja o valor alternar; inicie e confirme o silêncio; recarregue (F5) e confirme que a opção continua DESLIGADO e sem som; alterne para LIGADO e confirme os beeps de raquete/parede/gol
-- **Prova (verificação):** `npm run typecheck` e `npm run build` sem erros; via `window.__PONG__`, alternar o mute e registrar `localStorage['pong:muted']` = `'1'`/`'0'`, `audio.isMuted()` coerente e ausência de novos osciladores em `playBeep`
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → "built in 144ms" (`dist/assets/index-CjUHzcqt.js`, 22.86 kB). Via teclado no menu: ↓↓ → SOM, → → `muted=true`, `localStorage['pong:muted']='1'`; `playBeep` com som desligado criou **0** osciladores e, após religar, **1**; F5 manteve `DESLIGADO`; clique na opção alternou. Print `/tmp/opencode/shot/etapa10-desligado.png`. No caminho, corrigido o clique do mouse (pré-existente): `wasClicked()` consome o clique e `PLAYING` descarta cliques — INICIAR, Jogar Novamente, Voltar ao Menu e SOM respondem ao mouse.
 - **Dados do Cliente (se houver):** Nenhum
 
 ---
