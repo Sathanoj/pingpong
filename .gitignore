@@ -2,11 +2,10 @@
 node_modules/
 dist/
 
-# Motor Kamelon (instalado via kamelon init — não versionado)
-AGENTS.md
-.agents/
-.claude-plugin/
-.opencode/
+# Motor Kamelon (instalado via `npx kamelon init` — fica em Kamelon/, não versionado)
+/Kamelon/
+
+# Configuração local de editor
 .vscode/
 
 # Logs
