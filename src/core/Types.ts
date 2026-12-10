@@ -33,6 +33,7 @@ export interface GameState {
   ballSpeed: BallSpeed;
   score: { p1: number; p2: number };
   winner: Winner;
+  muted: boolean;
 }
 
 /** Configuração de dificuldade (usada pelo AISystem) */

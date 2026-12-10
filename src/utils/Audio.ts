@@ -1,15 +1,29 @@
 // src/utils/Audio.ts — Web Audio API sintetizada (zero assets)
+import { MUTE_STORAGE_KEY } from '../core/Config';
+
 /** Singleton para áudio do jogo */
 export class Audio {
   private static instance: Audio;
   private ctx: AudioContext | null = null;
   private initialized: boolean = false;
+  private muted: boolean = false;
 
-  private constructor() {}
+  private constructor() {
+    this.muted = Audio.readMutedPreference();
+  }
 
   static getInstance(): Audio {
     if (!Audio.instance) Audio.instance = new Audio();
     return Audio.instance;
+  }
+
+  /** Lê a preferência salva (padrão: som ligado) */
+  private static readMutedPreference(): boolean {
+    try {
+      return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 
   /** Inicializa AudioContext (precisa de user gesture) */
@@ -31,9 +45,24 @@ export class Audio {
     }
   }
 
-  /** Toca beep sintetizado */
+  /** Liga/desliga o som e persiste a escolha */
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
+    } catch {
+      // Modo privado / storage bloqueado: mantém só em memória
+    }
+  }
+
+  /** Estado atual do som */
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  /** Toca beep sintetizado (não faz nada com o som desligado) */
   playBeep(frequency: number, duration: number, type: OscillatorType = 'sine'): void {
-    if (!this.ctx) return;
+    if (this.muted || !this.ctx) return;
 
     const now = this.ctx.currentTime;
 

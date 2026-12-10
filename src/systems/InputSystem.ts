@@ -119,13 +119,13 @@ export class InputSystem {
 
   private onMouseClick(_e: MouseEvent): void {
     this.mouse.clicked = true;
-    requestAnimationFrame(() => { this.mouse.clicked = false; });
   }
 
   /** Atualiza estado (chamado a cada frame) */
-  update(_dt: number, _state: GameState): void {
-    // Reset click flag após processar
-    if (this.mouse.clicked) {
+  update(_dt: number, state: GameState): void {
+    // Durante a partida não há alvos de clique: descarta cliques pendentes
+    // (evita que um clique no jogo "aperte" um botão do Game Over seguinte)
+    if (state.screen === 'PLAYING') {
       this.mouse.clicked = false;
     }
   }
@@ -135,9 +135,11 @@ export class InputSystem {
     return keysPressed.has(key.toLowerCase());
   }
 
-  /** Verifica se mouse foi clicado neste frame */
+  /** Consome o clique pendente (um handler por frame) */
   wasClicked(): boolean {
-    return this.mouse.clicked;
+    if (!this.mouse.clicked) return false;
+    this.mouse.clicked = false;
+    return true;
   }
 
   /** Limpa callbacks (cleanup) */

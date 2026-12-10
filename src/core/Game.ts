@@ -12,13 +12,27 @@ import { drawArena, clearScreen, neonText, neonTextLeft } from '../utils/CanvasU
 import { ARENA, NEON_COLORS, GAMEPLAY, MULTI_BALL } from './Config';
 import { clamp } from '../utils/MathUtils';
 
+/** Rótulos em PT-BR para os valores do menu */
+const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  EASY: 'FÁCIL',
+  MEDIUM: 'MÉDIO',
+  IMPOSSIBLE: 'IMPOSSÍVEL'
+};
+
+const SPEED_LABEL: Record<BallSpeed, string> = {
+  SLOW: 'LENTA',
+  NORMAL: 'NORMAL',
+  FAST: 'RÁPIDA'
+};
+
 /** Estado inicial do jogo */
 export const INITIAL_STATE: GameState = {
   screen: 'MENU',
   difficulty: 'MEDIUM',
   ballSpeed: 'NORMAL',
   score: { p1: 0, p2: 0 },
-  winner: null
+  winner: null,
+  muted: false
 };
 
 /** Classe principal do Model — gerencia estado e transições */
@@ -77,12 +91,17 @@ export class GameModel {
     this.state.ballSpeed = s;
   }
 
+  setMuted(muted: boolean): void {
+    this.state.muted = muted;
+  }
+
   /** Getters de conveniência */
   get screen(): Screen { return this.state.screen; }
   get difficulty(): Difficulty { return this.state.difficulty; }
   get ballSpeed(): BallSpeed { return this.state.ballSpeed; }
   get score() { return this.state.score; }
   get winner(): Winner { return this.state.winner; }
+  get muted(): boolean { return this.state.muted; }
   isPlaying(): boolean { return this.state.screen === 'PLAYING'; }
   isMenu(): boolean { return this.state.screen === 'MENU'; }
   isGameOver(): boolean { return this.state.screen === 'GAME_OVER'; }
@@ -101,7 +120,7 @@ export class GameView {
   get context(): CanvasRenderingContext2D { return this.ctx; }
 
   /** Render completo baseado no estado */
-  render(model: GameModel, paddle1: Paddle, paddle2: Paddle, balls: Ball[], particles: ParticleSystem, menuSelection: 0 | 1 = 0, mouse: { x: number; y: number; clicked: boolean } = { x: 0, y: 0, clicked: false }): void {
+  render(model: GameModel, paddle1: Paddle, paddle2: Paddle, balls: Ball[], particles: ParticleSystem, menuSelection: 0 | 1 | 2 = 0, mouse: { x: number; y: number; clicked: boolean } = { x: 0, y: 0, clicked: false }): void {
     const ctx = this.ctx;
 
     // Limpa tela
@@ -164,7 +183,7 @@ export class GameView {
   }
 
   /** Renderiza Menu */
-  private renderMenu(model: GameModel, menuSelection: 0 | 1, mouse: { x: number; y: number; clicked: boolean }): void {
+  private renderMenu(model: GameModel, menuSelection: 0 | 1 | 2, mouse: { x: number; y: number; clicked: boolean }): void {
     const ctx = this.ctx;
     const cx = ARENA.W / 2;
 
@@ -172,19 +191,18 @@ export class GameView {
     neonText(ctx, 'PONG', cx, 120, 'bold 72px system-ui', NEON_COLORS.P1, 30);
     neonText(ctx, 'NEON ARCADE', cx, 180, '20px system-ui', NEON_COLORS.TEXT, 10);
 
-    // Opções de dificuldade (selecionada = 0)
-    this.renderMenuOption('DIFICULDADE', cx, 260, model.difficulty, menuSelection === 0);
-
-    // Opções de velocidade (selecionada = 1)
-    this.renderMenuOption('VELOCIDADE DA BOLA', cx, 340, model.ballSpeed, menuSelection === 1);
-
-    // Botão iniciar
-    const btnY = 420;
-    const btnW = 200, btnH = 50;
-    this.drawButton(ctx, 'INICIAR', cx - btnW / 2, btnY, btnW, btnH, NEON_COLORS.P1, NEON_COLORS.BALL, mouse);
+    // Opções: dificuldade (0), velocidade (1), som (2)
+    this.renderMenuOption('DIFICULDADE', cx, 230, DIFFICULTY_LABEL[model.difficulty], menuSelection === 0);
+    this.renderMenuOption('VELOCIDADE DA BOLA', cx, 300, SPEED_LABEL[model.ballSpeed], menuSelection === 1);
+    this.renderMenuOption('SOM', cx, 370, model.muted ? 'DESLIGADO' : 'LIGADO', menuSelection === 2);
 
     // Controles (acima do botão)
-    neonText(ctx, 'Controles: W/S ou ↑/↓  |  ←/→ altera  |  Enter/Click inicia', cx, 390, '12px system-ui', NEON_COLORS.TEXT, 6);
+    neonText(ctx, '↑/↓ alterna  |  ←/→ altera  |  Enter/Click inicia', cx, 425, '12px system-ui', NEON_COLORS.TEXT, 6);
+
+    // Botão iniciar
+    const btnY = 445;
+    const btnW = 200, btnH = 50;
+    this.drawButton(ctx, 'INICIAR', cx - btnW / 2, btnY, btnW, btnH, NEON_COLORS.P1, NEON_COLORS.BALL, mouse);
   }
 
   /** Renderiza uma opção de menu (label + valor atual) */
@@ -196,8 +214,6 @@ export class GameView {
 
     neonText(ctx, label, cx, y, '16px system-ui', labelColor, isSelected ? 12 : 8);
     neonText(ctx, blink ? `[  ${current}  ]` : `<  ${current}  >`, cx, y + 30, 'bold 24px system-ui', valueColor, isSelected ? 20 : 15);
-    // Dica de navegação
-    neonText(ctx, '← / →  para alterar', cx, y + 60, '12px system-ui', isSelected ? '#aaa' : '#888', 5);
   }
 
   /** Renderiza Game Over */
@@ -298,7 +314,7 @@ export class GameController {
   private spawnOffset: 1 | -1 = 1;
 
   // Menu state
-  private menuSelection: 0 | 1 = 0; // 0 = dificuldade, 1 = velocidade
+  private menuSelection: 0 | 1 | 2 = 0; // 0 = dificuldade, 1 = velocidade, 2 = som
 
   constructor(canvas: HTMLCanvasElement) {
     this.model = new GameModel();
@@ -314,6 +330,9 @@ export class GameController {
     this.physics = new PhysicsSystem(this.audio);
     this.ai = new AISystem();
     this.particles = new ParticleSystem();
+
+    // Espelha a preferência de som salva no estado do menu
+    this.model.setMuted(this.audio.isMuted());
 
     // Bola inicial (direção aleatória)
     this.spawnBall();
@@ -414,27 +433,42 @@ export class GameController {
     const { x, y } = this.input.mouse;
     const cx = ARENA.W / 2;
 
-    // Botão INICIAR (y: 420, h: 50, w: 200)
-    const btnStartY = 420;
+    // Botão INICIAR (y: 445, h: 50, w: 200)
+    const btnStartY = 445;
     const btnW = 200, btnH = 50;
     if (x >= cx - btnW / 2 && x <= cx + btnW / 2 && y >= btnStartY && y <= btnStartY + btnH) {
       this.startGame();
       return;
     }
 
-    // Opção DIFICULDADE (área clicável em torno do valor)
-    const diffY = 290; // y + 30 do renderMenuOption
+    // Opção DIFICULDADE (y + 30 do renderMenuOption)
+    const diffY = 260;
     if (x >= cx - 120 && x <= cx + 120 && y >= diffY - 20 && y <= diffY + 20) {
       this.menuSelection = 0;
       return;
     }
 
-    // Opção VELOCIDADE (área clicável)
-    const speedY = 370; // y + 30 do renderMenuOption
+    // Opção VELOCIDADE
+    const speedY = 330;
     if (x >= cx - 120 && x <= cx + 120 && y >= speedY - 20 && y <= speedY + 20) {
       this.menuSelection = 1;
       return;
     }
+
+    // Opção SOM — clique alterna ligado/desligado
+    const soundY = 400;
+    if (x >= cx - 120 && x <= cx + 120 && y >= soundY - 20 && y <= soundY + 20) {
+      this.menuSelection = 2;
+      this.toggleMute();
+      return;
+    }
+  }
+
+  /** Alterna o som (menu) */
+  private toggleMute(): void {
+    const muted = !this.model.muted;
+    this.model.setMuted(muted);
+    this.audio.setMuted(muted);
   }
 
   /** Update durante partida */
@@ -581,13 +615,13 @@ export class GameController {
 
   private handleMenuUp(): void {
     if (!this.model.isMenu()) return;
-    // Alterna seleção entre dificuldade (0) e velocidade (1)
-    this.menuSelection = this.menuSelection === 0 ? 1 : 0;
+    // Alterna entre dificuldade (0) → velocidade (1) → som (2)
+    this.menuSelection = ((this.menuSelection + 2) % 3) as 0 | 1 | 2;
   }
 
   private handleMenuDown(): void {
     if (!this.model.isMenu()) return;
-    this.menuSelection = this.menuSelection === 0 ? 1 : 0;
+    this.menuSelection = ((this.menuSelection + 1) % 3) as 0 | 1 | 2;
   }
 
   private handleMenuLeft(): void {
@@ -600,7 +634,7 @@ export class GameController {
       const nextIdx = ((idx >= 0 ? idx : 1) - 1 + diffs.length) % diffs.length;
       const next = diffs[nextIdx];
       if (next) this.model.setDifficulty(next);
-    } else {
+    } else if (this.menuSelection === 1) {
       // Velocidade
       const speeds: BallSpeed[] = ['SLOW', 'NORMAL', 'FAST'];
       const current = this.model.ballSpeed ?? 'NORMAL';
@@ -608,6 +642,9 @@ export class GameController {
       const nextIdx = ((idx >= 0 ? idx : 1) - 1 + speeds.length) % speeds.length;
       const next = speeds[nextIdx];
       if (next) this.model.setBallSpeed(next);
+    } else {
+      // Som
+      this.toggleMute();
     }
   }
 
@@ -621,7 +658,7 @@ export class GameController {
       const nextIdx = ((idx >= 0 ? idx : 1) + 1) % diffs.length;
       const next = diffs[nextIdx];
       if (next) this.model.setDifficulty(next);
-    } else {
+    } else if (this.menuSelection === 1) {
       // Velocidade
       const speeds: BallSpeed[] = ['SLOW', 'NORMAL', 'FAST'];
       const current = this.model.ballSpeed ?? 'NORMAL';
@@ -629,6 +666,9 @@ export class GameController {
       const nextIdx = ((idx >= 0 ? idx : 1) + 1) % speeds.length;
       const next = speeds[nextIdx];
       if (next) this.model.setBallSpeed(next);
+    } else {
+      // Som
+      this.toggleMute();
     }
   }
 

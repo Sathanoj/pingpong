@@ -70,3 +70,6 @@ export const AUDIO = {
   SCORE: 110,        // Lá2 - ponto marcado
   DURATION: 0.08     // Duração dos beeps (segundos)
 } as const;
+
+/** Chave da preferência de som no localStorage */
+export const MUTE_STORAGE_KEY = 'pong:muted' as const;
