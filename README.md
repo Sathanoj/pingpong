@@ -41,15 +41,17 @@ npm install
 npx kamelon init
 ```
 
-O motor (`v0.0.3`) é instalado em `Kamelon/` e **não é versionado**; o produto — código e
-`docs/` — é a raiz do repositório. Com ele instalado, os comandos apontam para a pasta do
-motor:
+O motor (`v0.0.4`) é instalado em `Kamelon/` e **não é versionado**; o produto — código e
+`docs/` — é a raiz do repositório. Com ele instalado:
 
 | Comando | O que faz |
 |---|---|
-| `npx kamelon status --motor Kamelon` | fase da sessão, contexto e progresso do `PLAN.md` |
-| `npx kamelon doctor --motor Kamelon` | confere a integridade dos arquivos do motor |
-| `npx kamelon upgrade --motor Kamelon` | atualiza o motor para a última versão |
+| `npx kamelon status` | fase da sessão, contexto e progresso do `PLAN.md` |
+| `npx kamelon doctor` | confere a integridade dos arquivos do motor |
+| `npx kamelon upgrade` | atualiza o motor para a última versão |
+
+A partir da v0.0.4 os comandos acham o motor em `Kamelon/` sozinhos; `--motor Kamelon`
+continua valendo se você rodar de outra pasta.
 
 ### Servidor de desenvolvimento (com HMR)
 ```bash
