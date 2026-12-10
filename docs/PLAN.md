@@ -4,7 +4,7 @@
 > **Estados:** `[ ] Pendente` · `[~] Entrega pronta` (prova registrada) · `[x] Concluída` (prova + validação humana)
 
 ## Análise de Impacto
-Projeto novo — nenhum arquivo existente será tocado. Risco zero de regressão.
+**Ciclo 2 (em andamento):** toca `src/systems/PhysicsSystem.ts` (contrato do resultado), `src/core/Game.ts` (loop, menu, HUD), `src/systems/AISystem.ts` (alvo multi-bola), `src/utils/Audio.ts` (mute), `src/core/{Config,Types}.ts`. Risco: a UI do menu é desenhada por coordenadas fixas — etapas 9/10 precisam revalidar clique e teclado em todas as opções; a física passa a iterar `balls[]` e todo caminho que assumia uma bola única deve ser revisto.
 
 ## Etapas
 
@@ -36,7 +36,8 @@ Projeto novo — nenhum arquivo existente será tocado. Risco zero de regressão
 - **Dados do Cliente (se houver):** Nenhum
 
 ### Etapa 5: UI — Menu, HUD, GameOver
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
+- **Nota (correção de drift no ciclo 2):** entregue junto da Etapa 3/4 — a View está em `src/core/Game.ts` (`renderMenu`, `renderHUD`, `renderGameOver`), sem os arquivos `src/ui/*` previstos. Validação humana registrada em 09/12/2026.
 - **Objetivo:** Telas de Menu (seletores dificuldade/velocidade), HUD (placar), GameOver (vitória/derrota + botões)
 - **Resultado Visível:** Ao abrir o jogo, você vê **Menu** com título "PONG", botão "Iniciar", dropdown dificuldade (Fácil/Médio/Impossível), dropdown velocidade (Lenta/Normal/Rápida); clica "Iniciar" → entra no jogo; faz 7 pontos → tela **Game Over** mostra "VITÓRIA"/"DERROTA", placar final, botões "Jogar Novamente" e "Sair"
 - **Arquivos:** `src/ui/Menu.ts`, `src/ui/HUD.ts`, `src/ui/GameOver.ts`, `src/utils/CanvasUtils.ts` (helpers neon: glowRect, glowCircle, glowText), `src/core/Game.ts` (integra transições de tela)
@@ -45,7 +46,8 @@ Projeto novo — nenhum arquivo existente será tocado. Risco zero de regressão
 - **Dados do Cliente (se houver):** Nenhum
 
 ### Etapa 6: Áudio sintetizado (Web Audio API) + polimento
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
+- **Nota (correção de drift no ciclo 2):** o áudio foi entregue junto da Etapa 3/4 — `src/utils/Audio.ts` + `playHitSound` no `PhysicsSystem` + init no primeiro gesto. Validação humana registrada em 09/12/2026. O **controle de mute** é escopo novo e vira a Etapa 10.
 - **Objetivo:** Beeps em colisões (raquete 440Hz, parede 220Hz, gol 110Hz); AudioContext resume no primeiro gesto do usuário
 - **Resultado Visível (Auditivo):** Você joga e ouve: "beep" agudo ao rebater na raquete, "beep" grave na parede, "beep" bem grave ao marcar ponto; som funciona após primeiro clique/tecla
 - **Arquivos:** `src/utils/Audio.ts`, integração em `PhysicsSystem.ts` (colisões) e `Game.ts` (init audio no bootstrap)
@@ -62,6 +64,33 @@ Projeto novo — nenhum arquivo existente será tocado. Risco zero de regressão
 - **Prova (verificação):** `npm run build 2>&1` → "built in 131ms"; `dist/index.html` (0.70 kB) + `dist/assets/index-CGJn6ReX.js` (20.76 kB); `README.md` criado
 - **Dados do Cliente (se houver):** Nenhum
 
+### Etapa 8: Correção da pontuação — 1 ponto por gol
+- **Status:** `[x] Concluída`
+- **Objetivo:** Separar "ponto marcado" de "vencedor" no retorno do `PhysicsSystem`; ao passar pela raquete, somar exatamente 1 ponto ao adversário e recolocar a bola em jogo (sem encerrar a partida antes dos 7)
+- **Resultado Visível:** Jogando no Fácil e deixando a bola passar, o placar marca **0 - 1** (hoje salta para 7 - 0), a bola volta ao centro após ~1s servindo para quem sofreu o gol, e a partida só termina quando um lado chega a 7
+- **Arquivos:** `src/systems/PhysicsSystem.ts`, `src/core/Game.ts`
+- **Critério de Aceite (observável):** Inicie uma partida, fique parado até a IA marcar → placar `0 - 1` e bola volta ao centro; deixe passar mais 6 bolas → `0 - 7` com tela de **DERROTA** e placar final `0 - 7`. Repita marcando 7 → **VITÓRIA** com o placar real (ex.: `7 - 3`)
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → "built in 142ms" (`dist/assets/index-wFYt3rbI.js`, 20.87 kB). Via `window.__PONG__` no dev server: 7 gols forçados marcaram 1, 2, 3, 4, 5, 6, 7 (sem salto); a cada gol a bola voltou ao centro (`x=603`) após ~1s, com `velX=+7` (saque para a IA) e `velX=-7` no gol da IA; o 7º gol levou a `GAME_OVER` com `7 - 0`. `npm run lint` → **bloqueio declarado**: `eslint-config-prettier` ausente no ambiente (pré-existente, fora do escopo da etapa).
+- **Dados do Cliente (se houver):** Nenhum
+
+### Etapa 9: Multi-bola no Impossível (até 5)
+- **Status:** `[~] Entrega pronta`
+- **Objetivo:** Trocar a bola única por `balls: Ball[]`; contar rebatidas (6 → +1 bola, máx. 5, só no Impossível); remover apenas a bola que sofreu o gol; HUD `Bolas: N/5`; IA mirando a bola mais próxima do seu gol
+- **Resultado Visível:** No Impossível, após 6 rebatidas surge uma segunda bola no centro e o HUD mostra `Bolas: 2/5`; cada bola que passa vale 1 ponto e desaparece; quando a última sai, o saque é refeito; o número de bolas nunca passa de 5
+- **Arquivos:** `src/core/Game.ts`, `src/core/Config.ts`, `src/core/Types.ts`, `src/systems/PhysicsSystem.ts`, `src/systems/AISystem.ts`, `src/entities/Ball.ts`
+- **Critério de Aceite (observável):** Escolha Impossível → jogue 6 rebatidas e veja a 2ª bola entrar no centro (`Bolas: 2/5`); deixe uma bola passar → ganha 1 ponto e sobram `Bolas: 1/5` (sem reset); deixe a última passar → novo saque; mantenha o rally até o limite → o contador para em `Bolas: 5/5`. No Fácil e no Médio continua uma bola só
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → "built in 141ms" (`dist/assets/index-CWtX4eE4.js`, 22.11 kB). Via `window.__PONG__` no Impossível: 6 rebatidas → 2 bolas; 12 → 3; 18 → 4; 24 → 5 (limite); gol com 5 bolas → +1 ponto e 4 restantes; 5 gols seguidos → 0 bolas e, após ~1s, saque no centro com `velX=+7`; no Fácil, 6 rebatidas → continua 1 bola. Print `/tmp/opencode/shot/etapa9.png`: HUD `Bolas: 5/5` com 5 bolas e `IA: IMPOSSÍVEL`.
+- **Dados do Cliente (se houver):** Nenhum
+
+### Etapa 10: Ligar/desligar o som no menu
+- **Status:** `[ ] Pendente`
+- **Objetivo:** Opção `SOM: LIGADO/DESLIGADO` no menu (terceira linha), `Audio.setMuted/isMuted` silenciando todos os beeps e preferência em `localStorage['pong:muted']`
+- **Resultado Visível:** No menu, ↓ chega a `SOM: LIGADO`; ←/→ alterna para `DESLIGADO`; jogar com som desligado não emite nenhum beep; recarregar a página mantém `DESLIGADO` e o silêncio; voltar para `LIGADO` restaura os beeps
+- **Arquivos:** `src/utils/Audio.ts`, `src/core/Game.ts`, `src/core/Types.ts`, `src/core/Config.ts`
+- **Critério de Aceite (observável):** Abra o menu, pressione ↓ duas vezes até SOM, pressione ←/→ e veja o valor alternar; inicie e confirme o silêncio; recarregue (F5) e confirme que a opção continua DESLIGADO e sem som; alterne para LIGADO e confirme os beeps de raquete/parede/gol
+- **Prova (verificação):** `npm run typecheck` e `npm run build` sem erros; via `window.__PONG__`, alternar o mute e registrar `localStorage['pong:muted']` = `'1'`/`'0'`, `audio.isMuted()` coerente e ausência de novos osciladores em `playBeep`
+- **Dados do Cliente (se houver):** Nenhum
+
 ---
 
 ## Cobertura de Requisitos (BRD → Etapas)
@@ -76,3 +105,6 @@ Projeto novo — nenhum arquivo existente será tocado. Risco zero de regressão
 | RF07 Tela Game Over | 5 |
 | RF08 Estilo neon/arcade | 3, 4 (render) + 5 (CanvasUtils) |
 | RF09 Build deploy estático | 1, 7 |
+| RF10 Pontuação de 1 ponto por gol | 8 |
+| RF11 Multi-bola no Impossível | 9 |
+| RF12 Ligar/desligar o som | 10 |

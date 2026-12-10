@@ -13,12 +13,18 @@
 
 ## Arquitetura
 - **Padrão:** MVC simplificado (Model-View-Controller)
-  - **Model:** `src/core/` — `GameState`, `Config`, `Types` — estado puro, sem side effects
-  - **View:** `src/ui/` + `src/utils/CanvasUtils` — render Canvas, neon glow, partículas, HUD, menus
-  - **Controller:** `src/systems/` — `InputSystem`, `PhysicsSystem`, `AISystem`, `ParticleSystem` — lógica de atualização
-- **Entidades:** `src/entities/` — `Paddle`, `Ball`, `Particle` (dados + render próprio)
-- **Bootstrap:** `src/main.ts` — init canvas, audio, loop principal
+  - **Model:** `src/core/` — `GameState` (inclui `muted`), `Config`, `Types` — estado puro, sem side effects
+  - **View:** `src/ui/` + `src/utils/CanvasUtils` — render Canvas, neon glow, partículas, HUD (placar + `Bolas: N/5`), menus
+  - **Controller:** `src/systems/` — `InputSystem`, `PhysicsSystem` (N bolas), `AISystem` (mira a bola mais próxima do gol), `ParticleSystem` — lógica de atualização
+- **Entidades:** `src/entities/` — `Paddle`, `Ball`, `Particle` (dados + render próprio). O controller mantém `balls: Ball[]` (1 a 5).
+- **Bootstrap:** `src/main.ts` — init canvas, audio, loop principal (expõe `window.__PONG__` para depuração)
 - **Estrutura por feature/módulo:** `src/{core,entities,systems,ui,utils}/`
+
+## Regras de jogo (Ciclo 2)
+- Cada bola que passa por uma raquete vale **1 ponto**; a bola sai e, se for a última, há novo saque no centro.
+- Multi-bola só no **Impossível**: +1 bola a cada **6 rebatidas** (contador zera a cada bola perdida), máximo **5**.
+- A IA **não prevê** trajetória; a cada frame mira a bola mais próxima do seu gol.
+- Som: opção no menu, persistida em `localStorage['pong:muted']` (padrão ligado).
 
 ## Comandos
 - **Dev:** `npm run dev` — Vite dev server com HMR
@@ -45,3 +51,6 @@
 - **ADR-003:** IA determinística por nível (sem ML) — requisito de aprendizado, comportamento previsível e testável
 - **ADR-004:** Velocidade da bola fixa por partida — simplifica física, torna dificuldade só sobre IA
 - **ADR-005:** Canvas 2D (não WebGL) — API mais simples, suporte universal, suficiente para 2D neon
+- **ADR-006:** Multi-bola só no Impossível (até 5) — dá identidade ao nível mais difícil sem mudar Fácil/Médio, que continuam clássicos
+- **ADR-007:** IA reativa (mira a bola mais próxima do gol, sem prever trajetória) — evita comportamento "vidente" e mantém o erro por nível perceptível
+- **ADR-008:** Preferência de som em `localStorage` — única persistência do jogo; não guarda placar nem partida
