@@ -1,11 +1,17 @@
 // src/systems/ParticleSystem.ts — Sistema de partículas
 import { Particle } from '../entities/Particle';
 
+/** Verifica se usuário prefere movimento reduzido */
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export class ParticleSystem {
   private particles: Particle[] = [];
 
-  /** Adiciona partículas ao sistema */
+  /** Adiciona partículas ao sistema (respeita prefers-reduced-motion) */
   add(particles: Particle[]): void {
+    if (prefersReducedMotion()) return;
     this.particles.push(...particles);
   }
 

@@ -142,7 +142,7 @@
 - **Critério de Aceite:** Joga one-handed completo; pausa/retoma/menu funcionam; HUD no topo mobile; desktop zero regressão; CDP suite passa.
 
 ### Etapa 14: Polimento, Acessibilidade e Testes Finais
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `prefers-reduced-motion`; `aria`/`focus`/`touch-action`; testes iOS/Android reais; `lint`; README mobile; build ≤24 kB gzip.
 - **Arquivos:** `src/utils/CanvasUtils.ts`, `index.html`, `src/core/Game.ts`, `README.md`.
 - **Critério de Aceite:** Reduced motion funciona; foco visível; leitor anuncia botões; build final ≤24 kB gzip; README atualizado; suite completa passa.

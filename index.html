@@ -60,7 +60,16 @@
       /* Reduced motion */
       @media (prefers-reduced-motion: reduce) {
         .touch-hint, .pause-btn { transition: none; }
+        .mbtn, .pause-btn, #pause-overlay button { transition: none; }
+        * { animation: none !important; transition: none !important; }
       }
+
+      /* Focus visible para acessibilidade */
+      .mbtn:focus-visible, .pause-btn:focus-visible, #pause-overlay button:focus-visible {
+        outline: 3px solid #00ffff;
+        outline-offset: 2px;
+      }
+      .pause-btn:focus-visible { outline-color: #ffff00; }
     </style>
   </head>
   <body>

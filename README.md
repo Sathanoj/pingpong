@@ -14,13 +14,23 @@ Jogo Pong clássico single-player com IA em 3 níveis, estilo neon/arcade, const
 *Print do build publicado. Case study na [vitrine do Kamelon Projects](https://github.com/Sathanoj/Kamelon-Projects/tree/main/pingpong).*
 
 ## 🕹️ Controles
-| Ação | Teclas |
-|------|--------|
-| Mover raquete (jogo) | `W` / `S` ou `↑` / `↓` |
-| Navegar menu (↑/↓) | `↑` / `↓` ou `W` / `S` |
-| Alterar opção (←/→) | `←` / `→` ou `A` / `D` |
-| Confirmar / Iniciar | `Enter` ou `Espaço` ou `Click` |
-| Voltar (Game Over) | `Escape` ou `Click` em "VOLTAR AO MENU" |
+| Ação | Teclas (Desktop) | Touch (Mobile) |
+|------|------------------|----------------|
+| Mover raquete (jogo) | `W` / `S` ou `↑` / `↓` | Arrastar na área inferior (faixa de toque) |
+| Teleportar raquete | — | Tap rápido na área inferior |
+| Navegar menu (↑/↓) | `↑` / `↓` ou `W` / `S` | Botões ▲/▼ ou swipe vertical |
+| Alterar opção (←/→) | `←` / `→` ou `A` / `D` | Botões ◄/► ou swipe horizontal |
+| Confirmar / Iniciar | `Enter` / `Espaço` / `Click` | Botão INICIAR ou tap na área inferior |
+| Pausar (em jogo) | `Escape` | Botão ⏸ (canto sup. dir. da faixa inferior) |
+| Voltar (Game Over) | `Escape` / `Click` | Botão VOLTAR AO MENU no overlay |
+
+## 📱 Mobile (One-Handed)
+O jogo detecta automaticamente dispositivos touch (`pointer: coarse`) e ativa o layout **3 faixas**:
+1. **Faixa superior**: Info dos jogadores (PLAYER/IA, placar, strikes)
+2. **Faixa central**: Canvas do jogo (aspect ratio 8:5, escala para caber)
+3. **Faixa inferior**: **Zona de toque do polegar** — arraste para mover a raquete, tap para teleportar; botões de menu (▲/▼/◄/►/INICIAR); botão ⏸ pausa
+
+> 💡 Funciona em **retrato** e **paisagem**. Em desktop (≥768px) mantém layout clássico (canvas 800×500 centralizado, teclado/mouse).
 
 ## ⚙️ Configurações do Menu
 - **Dificuldade da IA:** Fácil (erra ~50%) • Médio (erra ~25%) • Impossível (erra ~5%)

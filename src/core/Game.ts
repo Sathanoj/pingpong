@@ -12,6 +12,11 @@ import { drawArena, clearScreen, neonText, neonTextLeft } from '../utils/CanvasU
 import { ARENA, NEON_COLORS, GAMEPLAY, MULTI_BALL } from './Config';
 import { clamp } from '../utils/MathUtils';
 
+/** Verifica se usuário prefere movimento reduzido */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Rótulos em PT-BR para os valores do menu */
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   EASY: 'FÁCIL',
@@ -141,18 +146,25 @@ export class GameView {
   /** Renderiza tela de jogo */
   private renderGame(model: GameModel, paddle1: Paddle, paddle2: Paddle, balls: Ball[], particles: ParticleSystem): void {
     const ctx = this.ctx;
+    const reducedMotion = prefersReducedMotion();
+    const glowBlur = reducedMotion ? 5 : 15;
+    const glowBrightness = reducedMotion ? 1.0 : 1.3;
 
     // Arena (fundo + linha central)
     drawArena(ctx, ARENA.W, ARENA.H);
 
-    // Entidades
+    // Entidades com glow reduzido se prefers-reduced-motion
+    ctx.save();
+    ctx.shadowBlur = glowBlur;
+    ctx.filter = `brightness(${glowBrightness})`;
     paddle1.render(ctx);
     paddle2.render(ctx);
     for (const ball of balls) {
       ball.render(ctx);
     }
+    ctx.restore();
 
-    // Partículas
+    // Partículas (já respeita reduced-motion no ParticleSystem)
     particles.render(ctx);
 
     // HUD - Placar (só no desktop; no mobile vai no top-bar HTML)
@@ -213,9 +225,10 @@ export class GameView {
   /** Renderiza uma opção de menu (label + valor atual) */
   private renderMenuOption(label: string, cx: number, y: number, current: string, isSelected: boolean): void {
     const ctx = this.ctx;
+    const reducedMotion = prefersReducedMotion();
     const labelColor = isSelected ? NEON_COLORS.BALL : NEON_COLORS.TEXT;
     const valueColor = isSelected ? NEON_COLORS.P1 : NEON_COLORS.BALL;
-    const blink = isSelected && Date.now() % 1000 < 500; // Pisca quando selecionado
+    const blink = isSelected && !reducedMotion && Date.now() % 1000 < 500; // Pisca quando selecionado (respeita reduced-motion)
 
     neonText(ctx, label, cx, y, '16px system-ui', labelColor, isSelected ? 12 : 8);
     neonText(ctx, blink ? `[  ${current}  ]` : `<  ${current}  >`, cx, y + 30, 'bold 24px system-ui', valueColor, isSelected ? 20 : 15);
@@ -225,14 +238,21 @@ export class GameView {
   private renderGameOver(model: GameModel, mouse: { x: number; y: number; clicked: boolean }): void {
     const ctx = this.ctx;
     const cx = ARENA.W / 2;
+    const reducedMotion = prefersReducedMotion();
+    const glowBlur = reducedMotion ? 5 : 15;
+    const glowBrightness = reducedMotion ? 1.0 : 1.3;
 
     // Fundo semi-transparente sobre jogo
     ctx.fillStyle = 'rgba(10, 10, 18, 0.9)';
     ctx.fillRect(0, 0, ARENA.W, ARENA.H);
 
-    // Título
+    // Título com glow reduzido se reduced-motion
+    ctx.save();
+    ctx.shadowBlur = glowBlur;
+    ctx.filter = `brightness(${glowBrightness})`;
     const isVictory = model.winner === 1;
     neonText(ctx, isVictory ? 'VITÓRIA!' : 'DERROTA', cx, 160, 'bold 64px system-ui', isVictory ? '#00ff88' : '#ff4466', 30);
+    ctx.restore();
 
     // Placar final
     neonText(ctx, `${model.score.p1}  -  ${model.score.p2}`, cx, 240, 'bold 48px system-ui', NEON_COLORS.TEXT, 20);

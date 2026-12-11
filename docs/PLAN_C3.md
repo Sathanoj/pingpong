@@ -49,7 +49,7 @@
 ---
 
 ### Etapa 14: Polimento, Acessibilidade e Testes Finais
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `prefers-reduced-motion` desativa partículas de fundo (se houver) e reduz `shadowBlur`; `aria-label`/`role` em todos os botões mobile; `focus-visible` visível; `touch-action: manipulation` nos botões; `-webkit-tap-highlight-color: transparent`; teste em iOS Safari real / Chrome Android real / Firefox Android; `npm run lint` (se configurado); documentação no README (como jogar no mobile).
 - **Arquivos:** `src/utils/CanvasUtils.ts`, `index.html`, `src/core/Game.ts`, `README.md`.
 - **Critério de Aceite (observável):**
