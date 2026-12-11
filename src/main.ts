@@ -15,21 +15,6 @@ if (!ctx) {
 const game = new GameController(canvas)
 game.start()
 
-// --- Canvas scaling (responsivo, mantém aspect ratio 8:5) ---
-function resizeCanvas(): void {
-  const gameArea = document.getElementById('game-area')
-  if (!gameArea) return
-  const rect = gameArea.getBoundingClientRect()
-  const scale = Math.min(rect.width / 800, rect.height / 500)
-  canvas.style.transform = `scale(${scale})`
-  canvas.style.transformOrigin = 'top left'
-}
-
-// Resize observer para reagir a mudanças de layout (teclado virtual, rotação, etc.)
-const resizeObserver = new ResizeObserver(resizeCanvas)
-resizeObserver.observe(document.getElementById('game-area')!)
-resizeCanvas()
-
 // --- AudioContext unlock no primeiro gesto do usuário ---
 function unlockAudio(): void {
   const audio = Audio.getInstance()
