@@ -21,7 +21,7 @@
 ---
 
 ### Etapa 12: InputSystem Unificado (Teclado + Touch)
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `InputSystem` detecta `isTouch` (`pointer: coarse`); na faixa inferior: `touchstart/move/end` → `touchActive`, `touchZoneY`, `touchZoneH`, `tapZoneY` (consumível); expõe `isTouchActive()`, `getTouchZoneY()`, `getTouchZoneHeight()`, `isTouchTap()`, `consumeTouchTap()`; menu mobile: botões ↑/↓/←/→/INICIAR na faixa + swipe vertical/horizontal; `AudioContext` unlock no primeiro `touchstart`/`click` do documento.
 - **Arquivos:** `src/systems/InputSystem.ts`, `src/core/Types.ts` (se precisar), `src/main.ts` (unlock audio).
 - **Critério de Aceite (observável):**
@@ -35,7 +35,7 @@
 ---
 
 ### Etapa 13: Controller Usa Touch + Pausa + HUD Topo
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `GameController.updatePlaying()` lê `input.isTouchActive()` → `paddle1.moveTowards(targetY)` com mapeamento Y (faixa→arena) + lerp 0.15; `input.isTouchTap()` → `paddle1.setY(clamp(...))`; botão ⏸ na faixa inferior abre overlay modal `#pause-overlay` (CONTINUAR / VOLTAR AO MENU); `GameModel` ganha `isTouch` espelhado; `GameView.render()` mostra HUD no topo (`#top-bar`) quando `isTouch` e HUD no canvas quando desktop; placar sincroniza nos dois lugares.
 - **Arquivos:** `src/core/Game.ts` (Model, View, Controller), `src/core/Types.ts` (`GameState.isTouch`), `index.html` (`#pause-overlay`).
 - **Critério de Aceite (observável):**

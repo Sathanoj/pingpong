@@ -130,13 +130,13 @@
 - **Critério de Aceite:** Mobile vê 3 faixas; Desktop (≥768px) layout atual; redimensiona sem overflow; `typecheck`/`build` ok.
 
 ### Etapa 12: InputSystem Unificado (Teclado + Touch)
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `isTouch` (`pointer: coarse`); faixa inferior: `touchstart/move/end` → `touchActive`, `touchZoneY`, `tapZoneY`; menu mobile botões + swipe; `AudioContext` unlock no 1º toque.
 - **Arquivos:** `src/systems/InputSystem.ts`, `src/main.ts`.
 - **Critério de Aceite:** Arrasta na faixa → log suave; tap → teleport; menu botões/swipe funcionam; desktop intacto; som desbloqueia; `typecheck`/`build` ok.
 
 ### Etapa 13: Controller Usa Touch + Pausa + HUD Topo
-- **Status:** `[ ] Pendente`
+- **Status:** `[x] Concluída`
 - **Objetivo:** `updatePlaying()` lê touch → `moveTowards` (lerp) + `setY` (tap); ⏸ abre overlay modal; `GameState.isTouch`; HUD no topo (mobile) vs canvas (desktop).
 - **Arquivos:** `src/core/Game.ts`, `src/core/Types.ts`, `index.html` (`#pause-overlay`).
 - **Critério de Aceite:** Joga one-handed completo; pausa/retoma/menu funcionam; HUD no topo mobile; desktop zero regressão; CDP suite passa.
