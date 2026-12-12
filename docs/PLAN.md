@@ -126,23 +126,31 @@
 ### Etapa 11: Layout 3 Faixas + CSS Responsivo
 - **Status:** `[x] Concluída`
 - **Objetivo:** `index.html` com `<header#top-bar>`, `<main#game-area><canvas></main>`, `<footer#touch-zone>`; CSS Grid `auto 1fr auto`; `transform: scale()` no canvas; breakpoints 768px; `safe-area-inset-*`; tokens de cor novos.
+- **Resultado Visível:** No celular (<768px) você vê 3 faixas — topo com placar, centro com o canvas 8:5 e base com a zona de toque; no desktop (≥768px) as faixas somem e o HUD volta ao canvas.
 - **Arquivos:** `index.html`, `src/utils/CanvasUtils.ts`, `src/core/Config.ts` (`MOBILE` constants).
 - **Critério de Aceite:** Mobile vê 3 faixas; Desktop (≥768px) layout atual; redimensiona sem overflow; `typecheck`/`build` ok.
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → ok (30.04 kB / 9.47 kB gzip); commits `323c483` (3 faixas + touch zone) e `a2a35dd` (desktop vs mobile no CSS).
 
 ### Etapa 12: InputSystem Unificado (Teclado + Touch)
 - **Status:** `[x] Concluída`
 - **Objetivo:** `isTouch` (`pointer: coarse`); faixa inferior: `touchstart/move/end` → `touchActive`, `touchZoneY`, `tapZoneY`; menu mobile botões + swipe; `AudioContext` unlock no 1º toque.
+- **Resultado Visível:** Arrastando o dedo na faixa inferior a raquete acompanha o movimento; um tap rápido teleporta a raquete; no menu mobile os botões e o swipe navegam; no desktop nada muda.
 - **Arquivos:** `src/systems/InputSystem.ts`, `src/main.ts`.
 - **Critério de Aceite:** Arrasta na faixa → log suave; tap → teleport; menu botões/swipe funcionam; desktop intacto; som desbloqueia; `typecheck`/`build` ok.
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → ok (30.04 kB / 9.47 kB gzip); commit `81f398e` (etapas 12 e 13 concluídas).
 
 ### Etapa 13: Controller Usa Touch + Pausa + HUD Topo
 - **Status:** `[x] Concluída`
 - **Objetivo:** `updatePlaying()` lê touch → `moveTowards` (lerp) + `setY` (tap); ⏸ abre overlay modal; `GameState.isTouch`; HUD no topo (mobile) vs canvas (desktop).
+- **Resultado Visível:** Você joga o pingpong inteiro com um dedo: arrasta para mover, tap para teleportar e o ⏸ na faixa abre o overlay de pausa; no mobile o placar fica no topo, no desktop continua no canvas.
 - **Arquivos:** `src/core/Game.ts`, `src/core/Types.ts`, `index.html` (`#pause-overlay`).
 - **Critério de Aceite:** Joga one-handed completo; pausa/retoma/menu funcionam; HUD no topo mobile; desktop zero regressão; CDP suite passa.
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → ok (30.04 kB / 9.47 kB gzip); commit `81f398e`.
 
 ### Etapa 14: Polimento, Acessibilidade e Testes Finais
 - **Status:** `[x] Concluída`
 - **Objetivo:** `prefers-reduced-motion`; `aria`/`focus`/`touch-action`; testes iOS/Android reais; `lint`; README mobile; build ≤24 kB gzip.
+- **Resultado Visível:** Com "reduzir movimento" ativado no sistema, o fundo para de animar; `Tab` mostra foco visível; o leitor de tela anuncia os botões da faixa; bundle final em 9.47 kB gzip.
 - **Arquivos:** `src/utils/CanvasUtils.ts`, `index.html`, `src/core/Game.ts`, `README.md`.
 - **Critério de Aceite:** Reduced motion funciona; foco visível; leitor anuncia botões; build final ≤24 kB gzip; README atualizado; suite completa passa.
+- **Prova (verificação):** `npm run typecheck` → 0 erros; `npm run build` → 30.04 kB / 9.47 kB gzip (≤24 kB); commit `886624f` (polimento, a11y, reduced-motion).
